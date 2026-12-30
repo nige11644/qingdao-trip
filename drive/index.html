@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>行程</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#c9efff;color:#17324d;font:17px/1.6 "PingFang SC","Microsoft YaHei",sans-serif}main{width:min(88vw,360px);background:#fff;border:3px solid #17324d;border-radius:24px;box-shadow:5px 6px 0 #17324d;padding:24px;text-align:center}input,button{width:100%;box-sizing:border-box;font:inherit;padding:11px 14px;border:3px solid #17324d;border-radius:99px;margin-top:12px}button{background:#ffd23f;font-weight:700;color:#17324d}[hidden]{display:none}</style></head><body><main><p id="m" role="status">正在打开…</p><form id="f" hidden><label for="p">输入密码</label><input id="p" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"><button>打开</button></form></main><script>
+const $=i=>document.getElementById(i),K='qd-trip';let bin;
+const get=()=>{try{return localStorage.getItem(K)}catch(e){return null}},put=v=>{try{localStorage.setItem(K,v)}catch(e){}};
+async function load(){if(bin)return bin;const r=await fetch('trip.bin',{cache:'no-cache'});if(!r.ok)throw Error('net');return bin=new Uint8Array(await r.arrayBuffer())}
+async function open_(pw){$('m').textContent='正在打开，约 1.6 MB，网慢请稍等…';let d;
+try{d=await load()}catch(e){$('m').textContent='网络没连上，请刷新重试。';return}
+try{const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:d.slice(0,16),iterations:300000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt']);
+const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28)));put(pw);document.open();document.write(h);document.close()}
+catch(e){$('m').textContent='密码不对，再试一次。';$('f').hidden=false}}
+$('f').onsubmit=e=>{e.preventDefault();open_($('p').value.trim().toLowerCase())};
+const s=decodeURIComponent(location.hash.slice(1))||get();if(s)open_(s);else{$('m').textContent='这是私人行程';$('f').hidden=false}
+</script></body></html>
